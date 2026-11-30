@@ -76,6 +76,15 @@ MNT_DETACH = 2  # lazy unmount
 _HIGH_PID_BASE = (1 << 22) - 100000
 _SPAWN_LOCK_PATH = "/run/terminator-criu-spawn.lock"
 
+# Per-file cap on "ghost files": files a tab still has open or mapped after
+# they were deleted or replaced on disk, whose contents CRIU must copy into the
+# checkpoint. CRIU's 1 MiB default rejects routine cases: a package upgrade
+# replaces /usr/lib/locale/locale-archive, libc, or /usr/bin/bash under every
+# shell started earlier, and those files are several MiB each. A cap is still
+# kept so a huge deleted-but-open file (e.g. a rotated log) can't fill the disk
+# on every checkpoint.
+_GHOST_LIMIT_BYTES = 256 << 20
+
 
 def _kill_session(sid: int) -> None:
     """Kill every process in session `sid`. The tab's shell calls setsid(), so
@@ -641,6 +650,7 @@ def cmd_dump(owner_uid: int, owner_gid: int, pid: int,
         # to discover that on its next read/write instead of us refusing
         # to checkpoint at all.
         c.opts.tcp_established = True
+        c.opts.ghost_limit = _GHOST_LIMIT_BYTES
         # Leave the dumped process running after the snapshot so the
         # user's tab keeps working post-checkpoint (the dump becomes
         # a restore-point, not the end of the tab). Skip this when
