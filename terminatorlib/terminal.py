@@ -2121,9 +2121,12 @@ class Terminal(Gtk.VBox):
                 argv = [p.decode('utf-8', errors='replace') for p in parts]
             cwd = None
             if self.pid:
+                # get_pid_cwd (psutil) strips the kernel's " (deleted)"
+                # marker when the directory is gone; a raw readlink
+                # would persist the marker into session.json.
                 try:
-                    cwd = os.readlink('/proc/%d/cwd' % self.pid)
-                except (OSError, IOError):
+                    cwd = get_pid_cwd(self.pid)
+                except Exception:
                     cwd = None
             return (argv, cwd)
         except Exception as e:

@@ -617,14 +617,17 @@ tab(s), Xs/m/h ago, OK | M FAILED" footer so subsequent right-clicks
 expose what happened. Failure detail still goes to stderr and
 `$XDG_STATE_HOME/terminator-criu/helper.log`.
 
-**Deleted-but-open files ("ghost files") are dumped up to 256 MiB each.**
+**Deleted-but-open files ("ghost files") are dumped up to 1 GiB each.**
 When a tab holds a file that has since been deleted or replaced on
 disk, CRIU copies its contents into the checkpoint. CRIU's default
 1 MiB cap broke routine cases: an apt upgrade that fires the
 `libc-bin` trigger rewrites `/usr/lib/locale/locale-archive` (~5.5 MiB)
 under every shell started earlier, and every such tab then failed to
 dump with `Can't dump ghost file ... increase limit`. Upgrades of libc
-or bash itself do the same. The helper sets `ghost_limit` to
+or bash itself do the same, and self-updating tools that delete old
+versions (Claude Code, Codex: ~300 MiB single binaries) leave
+long-running sessions mapping a deleted binary that size. The helper
+sets `ghost_limit` to
 `_GHOST_LIMIT_BYTES`; the cap stays so one huge deleted-but-open file
 (such as a rotated log) can't add gigabytes to every checkpoint.
 

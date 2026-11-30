@@ -52,9 +52,10 @@ def dumped_opts(tmp_path, monkeypatch):
 
 def test_dump_raises_ghost_limit_above_criu_default(dumped_opts):
     # A deleted-on-disk locale-archive (~5.5 MiB after a libc-bin trigger)
-    # must fit; CRIU's 1 MiB default rejected it.
+    # must fit (CRIU's 1 MiB default rejected it), and so must a ~300 MiB
+    # self-updating binary (Claude Code, Codex) whose old version was pruned.
     assert dumped_opts.ghost_limit == _helper._GHOST_LIMIT_BYTES
-    assert dumped_opts.ghost_limit >= 64 << 20
+    assert dumped_opts.ghost_limit >= 512 << 20
 
 
 def test_ghost_limit_fits_rpc_field():

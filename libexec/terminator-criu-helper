@@ -80,10 +80,13 @@ _SPAWN_LOCK_PATH = "/run/terminator-criu-spawn.lock"
 # they were deleted or replaced on disk, whose contents CRIU must copy into the
 # checkpoint. CRIU's 1 MiB default rejects routine cases: a package upgrade
 # replaces /usr/lib/locale/locale-archive, libc, or /usr/bin/bash under every
-# shell started earlier, and those files are several MiB each. A cap is still
-# kept so a huge deleted-but-open file (e.g. a rotated log) can't fill the disk
-# on every checkpoint.
-_GHOST_LIMIT_BYTES = 256 << 20
+# shell started earlier, and those files are several MiB each. Self-updating
+# tools that delete old versions (Claude Code, Codex: ~300 MiB single
+# binaries) leave a long-running session mapping a deleted binary of that size,
+# so the cap sits well above them. A file is only copied while a tab holds it
+# deleted, so the cost is rare; the cap is kept so a multi-GB deleted-but-open
+# file (e.g. a rotated log) can't add gigabytes to every checkpoint.
+_GHOST_LIMIT_BYTES = 1 << 30
 
 
 def _kill_session(sid: int) -> None:
